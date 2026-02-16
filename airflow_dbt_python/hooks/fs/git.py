@@ -96,9 +96,20 @@ class DbtGitFSHook(SSHHook, DbtFSHook):
             repo.get_worktree().stage([str(f.relative_to(source))])
 
         ts = dt.datetime.now(dt.timezone.utc)
+<<<<<<< HEAD
         repo.get_worktree().commit(
             self.commit_msg.format(ts=ts).encode(), self.commit_author.encode()
         )
+=======
+        try:
+            repo.do_commit(
+                self.commit_msg.format(ts=ts).encode(), self.commit_author.encode()
+            )
+        except AttributeError:
+            repo.get_worktree().commit(
+                self.commit_msg.format(ts=ts).encode(), self.commit_author.encode()
+            )
+>>>>>>> b426f8b (Replace do_commit of Repo class with commit of WorkTree class)
 
         selected_refs = []
         remote_changed_refs = {}
