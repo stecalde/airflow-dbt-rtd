@@ -234,3 +234,39 @@ def test_dbt_build_models_with_project_from_s3(
     build_result = execution_results["results"][0]
 
     assert build_result["status"] == RunStatus.Success
+
+
+def test_full_refresh_in_template_fields():
+    """Test that full_refresh is included in DbtBuildOperator template_fields."""
+    assert "full_refresh" in DbtBuildOperator.template_fields
+
+
+@pytest.mark.parametrize(
+    "native,param_value,expected",
+    [
+        (False, "True", "True"),
+        (True, True, True),
+    ],
+)
+def test_full_refresh_templated(native, param_value, expected):
+    """Test that full_refresh can be templated with Jinja.
+
+    With default rendering, Airflow renders to strings. With
+    render_template_as_native_obj=True, native Python types are preserved.
+    """
+    import pendulum
+    from airflow.models.dag import DAG
+
+    dag = DAG(
+        dag_id="test_dag",
+        start_date=pendulum.datetime(2025, 1, 1),
+        render_template_as_native_obj=native,
+    )
+    op = DbtBuildOperator(
+        task_id="dbt_task",
+        full_refresh="{{ params.full_refresh }}",
+        dag=dag,
+    )
+    context = {"params": {"full_refresh": param_value}}
+    op.render_template_fields(context)
+    assert op.full_refresh == expected

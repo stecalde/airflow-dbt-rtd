@@ -327,3 +327,39 @@ def test_dbt_seed_with_airflow_connection_and_profile(
         assert run_result["status"] == RunStatus.Success
         assert op.profiles_dir == profiles_file.parent
         assert execution_results["args"]["target"] == conn_id or target
+
+
+def test_full_refresh_in_template_fields():
+    """Test that full_refresh is included in DbtSeedOperator template_fields."""
+    assert "full_refresh" in DbtSeedOperator.template_fields
+
+
+@pytest.mark.parametrize(
+    "native,param_value,expected",
+    [
+        (False, "True", "True"),
+        (True, True, True),
+    ],
+)
+def test_full_refresh_templated(native, param_value, expected):
+    """Test that full_refresh can be templated with Jinja.
+
+    With default rendering, Airflow renders to strings. With
+    render_template_as_native_obj=True, native Python types are preserved.
+    """
+    import pendulum
+    from airflow.models.dag import DAG
+
+    dag = DAG(
+        dag_id="test_dag",
+        start_date=pendulum.datetime(2025, 1, 1),
+        render_template_as_native_obj=native,
+    )
+    op = DbtSeedOperator(
+        task_id="dbt_task",
+        full_refresh="{{ params.full_refresh }}",
+        dag=dag,
+    )
+    context = {"params": {"full_refresh": param_value}}
+    op.render_template_fields(context)
+    assert op.full_refresh == expected
